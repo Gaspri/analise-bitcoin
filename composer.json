@@ -1,0 +1,17 @@
+{
+    "name": "elionai/analise-bitcoin",
+    "autoload": {
+        "psr-4": {
+            "Elionai\\AnaliseBitcoin\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Gaspri",
+            "email": "elionai695@gmail.com"
+        }
+    ],
+    "require": {
+        "monolog/monolog": "^3.13"
+    }
+}
