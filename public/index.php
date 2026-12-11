@@ -14,7 +14,7 @@ try {
 } catch (Exception $e) {
     $erro = $e->getMessage();
 }
-json_encode($dataArray);
+
 
 
 ?>
@@ -58,12 +58,13 @@ json_encode($dataArray);
                     <?php
                     foreach ($dataArray as $data) { ?>
                         <tr>
-                            <td> <?= $data['timestamp'] ?> </td>
-                            <td> <?= $data['open'] ?> </td>
-                            <td> <?= $data['high'] ?> </td>
-                            <td> <?= $data['low'] ?> </td>
-                            <td> <?= $data['close'] ?> </td>
-                            <td> <?= $data['volume'] ?> </td>
+                            <td> <?= htmlspecialchars($data['timestamp']) ?> </td>
+                            <td> <?= htmlspecialchars($data['open']) ?> </td>
+                            <td> <?= htmlspecialchars($data['high']) ?> </td>
+                            <td> <?= htmlspecialchars($data['low']) ?> </td>
+                            <td> <?= htmlspecialchars($data['close']) ?> </td>
+                            <td> <?= htmlspecialchars($data['volume']) ?> </td>
+
                         </tr>
                     <?php }
 
