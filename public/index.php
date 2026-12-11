@@ -5,27 +5,17 @@ use Elionai\AnaliseBitcoin\BitcoinMarketData;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 
+$erro = null;
+$dataArray = [];
 
 try {
     $data = new BitcoinMarketData();
     $dataArray = $data->request();
-} catch (\Throwable $th) {
-    throw new Exception($th);
+} catch (Exception $e) {
+    $erro = $e->getMessage();
 }
+json_encode($dataArray);
 
-$json = json_encode($dataArray);
-
-
-foreach ($dataArray as $data) {
-    $data['timestamp']['timestamp'];
-    $data['open'];
-    $data['high'];
-    $data['low'];
-    $data['close'];
-    $data['volume'];
-}
-
-echo " $json";
 
 ?>
 
@@ -44,10 +34,43 @@ echo " $json";
 
         <h1>Análise Bitcoin</h1>
 
+        <span> <?= htmlspecialchars($erro ?? '', ENT_QUOTES, 'UTF-8')  ?></span>
+
         <div class="container">
             <span class="currency">BRL</span>
             <input type="checkbox" id="currency-toggle">
             <span class="currency">USD</span>
+        </div>
+
+        <div>
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>TimeStamp</th>
+                        <th>Open</th>
+                        <th>High</th>
+                        <th>Low</th>
+                        <th>Close</th>
+                        <th>Volume</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                    foreach ($dataArray as $data) { ?>
+                        <tr>
+                            <td> <?= $data['timestamp'] ?> </td>
+                            <td> <?= $data['open'] ?> </td>
+                            <td> <?= $data['high'] ?> </td>
+                            <td> <?= $data['low'] ?> </td>
+                            <td> <?= $data['close'] ?> </td>
+                            <td> <?= $data['volume'] ?> </td>
+                        </tr>
+                    <?php }
+
+                    ?>
+                </tbody>
+            </table>
+
         </div>
 
     </main>
