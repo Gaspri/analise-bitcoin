@@ -63,11 +63,9 @@ $moeda = $_GET['currency'] ?? 'BRL';
             <?php else: ?>
                 <?= htmlspecialchars($erroDolar ?? 'Erro ao carregar a cotação do dólar.') ?>
             <?php endif; ?>
-
-
         </p>
 
-        <span> <?= htmlspecialchars($erroDolar ?? '', ENT_QUOTES, 'UTF-8')  ?></span>
+        <?= htmlspecialchars($erroBitcoin ?? '', ENT_QUOTES, 'UTF-8') ?>
 
         <div class="container">
             <form action="" method="get" id="form">
