@@ -12,6 +12,7 @@ $erroDolar = null;
 $bitcoinDados = [];
 $cotacaoDolar = null;
 $valorDolar = null;
+$dataHoraDolar = null;
 
 
 
@@ -28,7 +29,7 @@ try {
     $dolar = new DolarExchangeRate();
     $cotacaoDolar = $dolar->cotacaoVenda();
     $valorDolar = $cotacaoDolar['cotacaoVenda'];
-    $dataHoraDolar = $cotacaoDolar['dataHoraCotacao'];
+    $dataHoraDolar = new DateTimeImmutable($cotacaoDolar['dataHoraCotacao']);
 } catch (Exception $e) {
     $erroDolar = $e->getMessage();
 }
@@ -52,8 +53,19 @@ $moeda = $_GET['currency'] ?? 'BRL';
     <main>
 
         <h1>Análise Bitcoin</h1>
+        <p>
 
-        <span> <?= htmlspecialchars($erro ?? '', ENT_QUOTES, 'UTF-8')  ?></span>
+            <?php if ($dataHoraDolar !== null): ?>
+                Dólar de referência (PTAX): R$ <?= number_format($valorDolar, 5, ',', '.') ?>
+                (<?= $dataHoraDolar->format('d/m/Y H:i') ?>)
+            <?php else: ?>
+                <?= htmlspecialchars($erroDolar ?? 'Erro ao carregar a cotação do dólar.') ?>
+            <?php endif; ?>
+
+
+        </p>
+
+        <span> <?= htmlspecialchars($erroDolar ?? '', ENT_QUOTES, 'UTF-8')  ?></span>
 
         <div class="container">
             <form action="" method="get" id="form">
