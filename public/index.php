@@ -1,6 +1,6 @@
 <?php
 
-
+use Elionai\AnaliseBitcoin\AppLogger;
 use Elionai\AnaliseBitcoin\BitcoinMarketData;
 use Elionai\AnaliseBitcoin\DolarExchangeRate;
 
@@ -13,16 +13,17 @@ $bitcoinDados = [];
 $cotacaoDolar = null;
 $valorDolar = null;
 $dataHoraDolar = null;
-
-
-
 date_default_timezone_set("America/Sao_Paulo");
+
+$appLogger = new AppLogger();
+$criaLogger = $appLogger->criarLogger();
 
 try {
     $bitcoin = new BitcoinMarketData();
     $bitcoinDados = $bitcoin->request();
 } catch (Exception $e) {
     $erroBitcoin = $e->getMessage();
+    $criaLogger->error($erroBitcoin);
 }
 
 try {
@@ -32,6 +33,7 @@ try {
     $dataHoraDolar = new DateTimeImmutable($cotacaoDolar['dataHoraCotacao']);
 } catch (Exception $e) {
     $erroDolar = $e->getMessage();
+    $criaLogger->error($erroDolar);
 }
 
 $moeda = $_GET['currency'] ?? 'BRL';
