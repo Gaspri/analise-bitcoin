@@ -19,7 +19,7 @@ class BitcoinMarketData
         ]);
     }
 
-    public function request(int $limit = 5, ?DateTimeImmutable $dataFinal = null): array
+    public function request(int $limit = 5, ?DateTimeImmutable $dataFinal = null, ?DateTimeImmutable $dataInicial = null): array
     {
         $url = "https://www.bitstamp.net/api/v2/ohlc/btcusd/";
         $query = [
@@ -28,7 +28,10 @@ class BitcoinMarketData
             'exclude_current_candle' => true,
 
         ];
-
+        if (isset($dataInicial)) {
+            $timeStampInicial = $dataInicial->getTimestamp();
+            $query['start'] = $timeStampInicial;
+        }
 
         if (isset($dataFinal)) {
             $timeStampFinal = $dataFinal->getTimestamp();
@@ -40,11 +43,16 @@ class BitcoinMarketData
             throw new Exception("Limite deve estar entre 1 e 1000", 400);
         }
 
+        if (isset($dataInicial) && isset($dataFinal) && $dataInicial > $dataFinal) {
+            throw new Exception("A data inicial não poder ser posterior que à final.", 400);
+        }
+
+
         try {
             $response = $this->client->get($url, ['query' => $query]);
         } catch (GuzzleException $e) {
             $codigo = $e->getCode() ?: 502;
-            
+
             throw new Exception("Falha na requisição: " . $e->getMessage(), $codigo, $e);
         }
 
@@ -56,12 +64,20 @@ class BitcoinMarketData
 
         $body = $response->getBody()->getContents();
         $bitcoin = json_decode($body, true);
+        $verificaDatas = $bitcoin['data']['ohlc'];
 
+
+        if (isset($dataInicial)) {
+            $verificaDatas = array_filter($bitcoin['data']['ohlc'], function ($data) use ($dataInicial) {
+
+                return $data['timestamp'] >= $dataInicial->getTimestamp();
+            });
+        }
 
         if (!is_array($bitcoin) || !isset($bitcoin['data']['ohlc']) || !is_array($bitcoin['data']['ohlc'])) {
             throw new Exception("Resposta JSON inválida ou estrutura inesperada.", 502);
         }
 
-        return $bitcoin['data']['ohlc'];
+        return array_values($verificaDatas);
     }
 }
