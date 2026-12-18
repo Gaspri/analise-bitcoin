@@ -2,22 +2,38 @@
 
 
 use Elionai\AnaliseBitcoin\BitcoinMarketData;
+use Elionai\AnaliseBitcoin\DolarExchangeRate;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 
-$erro = null;
-$dataArray = [];
+$erroBitcoin = null;
+$erroDolar = null;
+$bitcoinDados = [];
+$cotacaoDolar = null;
+$valorDolar = null;
+
+
 
 date_default_timezone_set("America/Sao_Paulo");
 
 try {
-    $data = new BitcoinMarketData();
-    $dataArray = $data->request();
+    $bitcoin = new BitcoinMarketData();
+    $bitcoinDados = $bitcoin->request();
 } catch (Exception $e) {
-    $erro = $e->getMessage();
+    $erroBitcoin = $e->getMessage();
 }
 
+try {
+    $dolar = new DolarExchangeRate();
+    $cotacaoDolar = $dolar->cotacaoVenda();
+    $valorDolar = $cotacaoDolar['cotacaoVenda'];
+    $dataHoraDolar = $cotacaoDolar['dataHoraCotacao'];
+} catch (Exception $e) {
+    $erroDolar = $e->getMessage();
+}
+
+$moeda = $_GET['currency'] ?? 'BRL';
 
 
 ?>
@@ -40,9 +56,11 @@ try {
         <span> <?= htmlspecialchars($erro ?? '', ENT_QUOTES, 'UTF-8')  ?></span>
 
         <div class="container">
-            <span class="currency">BRL</span>
-            <input type="checkbox" id="currency-toggle">
-            <span class="currency">USD</span>
+            <form action="" method="get" id="form">
+                <span class="currency">BRL</span>
+                <input type="checkbox" name="currency" value="USD" id="currency-toggle" <?= $moeda === 'USD' ? 'checked' : '' ?>>
+                <span class="currency">USD</span>
+            </form>
         </div>
 
         <div>
@@ -59,14 +77,36 @@ try {
                 </thead>
                 <tbody>
                     <?php
-                    foreach ($dataArray as $data) { ?>
+                    foreach ($bitcoinDados as $bitcoin) { ?>
                         <tr>
-                            <td> <?= date("d/m/Y", $data['timestamp']) ?> </td>
-                            <td> <?= number_format($data['open'], 2, ",", ".") ?> </td>
-                            <td> <?= number_format($data['high'], 2, ",", ".") ?> </td>
-                            <td> <?= number_format($data['low'], 2, ",", ".") ?> </td>
-                            <td> <?= number_format($data['close'], 2, ",", ".") ?> </td>
-                            <td> <?= number_format($data['volume'], 8, ",", ".") ?> </td>
+                            <td> <?= date("d/m/Y", $bitcoin['timestamp']) ?> </td>
+
+                            <td> <?php $openBrl = $bitcoin['open'] * $valorDolar; ?>
+                                <?php
+                                $openSelecionado = $moeda === 'USD' ? $bitcoin['open'] : $openBrl;
+                                ?>
+                                <?= number_format($openSelecionado, 2, ",", ".") ?> </td>
+
+                            <td> <?php $highBrl = $bitcoin['high'] * $valorDolar; ?>
+                                <?php
+                                $highSelecionado = $moeda === 'USD' ? $bitcoin['high'] : $highBrl;
+                                ?>
+                                <?= number_format($highSelecionado, 2, ",", ".") ?> </td>
+
+                            <td> <?php $lowBrl = $bitcoin['low'] * $valorDolar; ?>
+                                <?php
+                                $lowSelecionado = $moeda === 'USD' ? $bitcoin['low'] : $lowBrl;
+                                ?>
+                                <?= number_format($lowSelecionado, 2, ",", ".") ?> </td>
+
+                            <td> <?php $closeBrl = $bitcoin['close'] * $valorDolar; ?>
+                                <?php
+                                $closeSelecionado = $moeda === 'USD' ? $bitcoin['close'] : $closeBrl;
+                                ?>
+                                <?= number_format($closeSelecionado, 2, ",", ".") ?> </td>
+
+
+                            <td> <?= number_format($bitcoin['volume'], 8, ",", ".") ?> </td>
 
                         </tr>
                     <?php }
@@ -78,6 +118,7 @@ try {
         </div>
 
     </main>
+    <script src="app.js" defer></script>
 </body>
 
 </html>
