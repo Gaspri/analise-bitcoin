@@ -14,13 +14,14 @@ $cotacaoDolar = null;
 $valorDolar = null;
 $dataHoraDolar = null;
 date_default_timezone_set("America/Sao_Paulo");
+$dataFinal = new DateTimeImmutable("2025-01-01");
 
 $appLogger = new AppLogger();
 $criaLogger = $appLogger->criarLogger();
 
 try {
     $bitcoin = new BitcoinMarketData();
-    $bitcoinDados = $bitcoin->request();
+    $bitcoinDados = $bitcoin->request(5, $dataFinal);
 } catch (Exception $e) {
     $erroBitcoin = $e->getMessage();
     $criaLogger->error($erroBitcoin);
