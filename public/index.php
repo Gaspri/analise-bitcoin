@@ -15,7 +15,7 @@ $valorDolar = null;
 $dataHoraDolar = null;
 date_default_timezone_set("America/Sao_Paulo");
 $dataFinal = new DateTimeImmutable("2025-01-01");
-$dataInicial = new DateTimeImmutable("2024-12-29");
+$dataInicial = new DateTimeImmutable("2024-12-20");
 
 $appLogger = new AppLogger();
 $criaLogger = $appLogger->criarLogger();

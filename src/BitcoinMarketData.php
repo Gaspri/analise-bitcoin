@@ -30,7 +30,6 @@ class BitcoinMarketData
         ];
         if (isset($dataInicial)) {
             $timeStampInicial = $dataInicial->getTimestamp();
-            $query['start'] = $timeStampInicial;
         }
 
         if (isset($dataFinal)) {
@@ -48,35 +47,88 @@ class BitcoinMarketData
         }
 
 
-        try {
-            $response = $this->client->get($url, ['query' => $query]);
-        } catch (GuzzleException $e) {
-            $codigo = $e->getCode() ?: 502;
+        $historico = [];
+        $criarBusca = true;
+        $maxPaginas = 20;
+        $paginasBuscadas = 0;
 
-            throw new Exception("Falha na requisição: " . $e->getMessage(), $codigo, $e);
+        while ($criarBusca) {
+
+            try {
+                $response = $this->client->get($url, ['query' => $query]);
+            } catch (GuzzleException $e) {
+                $codigo = $e->getCode() ?: 502;
+
+                throw new Exception("Falha na requisição: " . $e->getMessage(), $codigo, $e);
+            }
+
+            $codigoHttp = $response->getStatusCode();
+
+            if ($codigoHttp < 200 || $codigoHttp >= 300) {
+                throw new Exception("Erro na API (HTTP " . $codigoHttp . ")", $codigoHttp);
+            }
+
+            $body = $response->getBody()->getContents();
+            $bitcoin = json_decode($body, true);
+
+            if (!is_array($bitcoin) || !isset($bitcoin['data']['ohlc']) || !is_array($bitcoin['data']['ohlc'])) {
+                throw new Exception("Resposta JSON inválida ou estrutura inesperada.", 502);
+            }
+
+            $paginasBuscadas++;
+
+            $verificaDatas = $bitcoin['data']['ohlc'];
+            if (empty($verificaDatas)) {
+                $criarBusca = false;
+                break;
+            }
+
+            foreach ($bitcoin['data']['ohlc'] as $data) {
+                if (!isset($data['timestamp'])) {
+                    throw new Exception("Resposta veio sem timestamp.", 502);
+                }
+                $dataValidacao = filter_var($data['timestamp'], FILTER_VALIDATE_INT);
+                if ($dataValidacao === false) {
+                    throw new Exception("Resposta inválida.", 502);
+                }
+            }
+
+
+            $historico = array_merge($historico, $bitcoin['data']['ohlc']);
+
+            if ($dataInicial === null) {
+                break;
+            }
+
+
+            $timeStamps = array_column($bitcoin['data']['ohlc'], 'timestamp');
+            $timeStampMaisAntigo = !empty($timeStamps) ? min($timeStamps) : null;
+
+            if ($timeStampMaisAntigo === null || $timeStampMaisAntigo <= $timeStampInicial) {
+                break;
+            }
+
+            if ($paginasBuscadas >= $maxPaginas) {
+                throw new Exception("Máximo de páginas alcançado.");
+            }
+
+            $proximoEnd = $timeStampMaisAntigo - 1;
+            if (isset($query['end']) && $proximoEnd >= $query['end']) {
+                break;
+            }
+            $query['end'] = $proximoEnd;
         }
 
-        $codigoHttp = $response->getStatusCode();
-
-        if ($codigoHttp < 200 || $codigoHttp >= 300) {
-            throw new Exception("Erro na API (HTTP " . $codigoHttp . ")", $codigoHttp);
-        }
-
-        $body = $response->getBody()->getContents();
-        $bitcoin = json_decode($body, true);
-        $verificaDatas = $bitcoin['data']['ohlc'];
-
+        $verificaDatas = $historico;
 
         if (isset($dataInicial)) {
-            $verificaDatas = array_filter($bitcoin['data']['ohlc'], function ($data) use ($dataInicial) {
+            $verificaDatas = array_filter($historico, function ($data) use ($dataInicial) {
 
                 return $data['timestamp'] >= $dataInicial->getTimestamp();
             });
         }
 
-        if (!is_array($bitcoin) || !isset($bitcoin['data']['ohlc']) || !is_array($bitcoin['data']['ohlc'])) {
-            throw new Exception("Resposta JSON inválida ou estrutura inesperada.", 502);
-        }
+        usort($verificaDatas, fn($a, $b) => $a['timestamp'] <=> $b['timestamp']);
 
         return array_values($verificaDatas);
     }
