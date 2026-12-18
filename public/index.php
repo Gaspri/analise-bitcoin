@@ -1,5 +1,6 @@
 <?php
 
+
 use Elionai\AnaliseBitcoin\BitcoinMarketData;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -7,6 +8,8 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 
 $erro = null;
 $dataArray = [];
+
+date_default_timezone_set("America/Sao_Paulo");
 
 try {
     $data = new BitcoinMarketData();
@@ -58,12 +61,12 @@ try {
                     <?php
                     foreach ($dataArray as $data) { ?>
                         <tr>
-                            <td> <?= htmlspecialchars($data['timestamp']) ?> </td>
-                            <td> <?= htmlspecialchars($data['open']) ?> </td>
-                            <td> <?= htmlspecialchars($data['high']) ?> </td>
-                            <td> <?= htmlspecialchars($data['low']) ?> </td>
-                            <td> <?= htmlspecialchars($data['close']) ?> </td>
-                            <td> <?= htmlspecialchars($data['volume']) ?> </td>
+                            <td> <?= date("d/m/Y", $data['timestamp']) ?> </td>
+                            <td> <?= number_format($data['open'], 2, ",", ".") ?> </td>
+                            <td> <?= number_format($data['high'], 2, ",", ".") ?> </td>
+                            <td> <?= number_format($data['low'], 2, ",", ".") ?> </td>
+                            <td> <?= number_format($data['close'], 2, ",", ".") ?> </td>
+                            <td> <?= number_format($data['volume'], 8, ",", ".") ?> </td>
 
                         </tr>
                     <?php }
