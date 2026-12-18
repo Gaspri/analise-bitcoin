@@ -2,6 +2,7 @@
 
 namespace Elionai\AnaliseBitcoin;
 
+use DateTimeImmutable;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -18,9 +19,21 @@ class BitcoinMarketData
         ]);
     }
 
-    public function request(int $limit = 5): array
+    public function request(int $limit = 5, ?DateTimeImmutable $dataFinal = null): array
     {
-        $url = "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit={$limit}&exclude_current_candle=true";
+        $url = "https://www.bitstamp.net/api/v2/ohlc/btcusd/";
+        $query = [
+            'step' => 86400,
+            'limit' => $limit,
+            'exclude_current_candle' => true,
+
+        ];
+
+
+        if (isset($dataFinal)) {
+            $timeStampFinal = $dataFinal->getTimestamp();
+            $query['end'] = $timeStampFinal;
+        }
 
 
         if ($limit < 1 || $limit > 1000) {
@@ -28,9 +41,10 @@ class BitcoinMarketData
         }
 
         try {
-            $response = $this->client->get($url);
+            $response = $this->client->get($url, ['query' => $query]);
         } catch (GuzzleException $e) {
             $codigo = $e->getCode() ?: 502;
+            
             throw new Exception("Falha na requisição: " . $e->getMessage(), $codigo, $e);
         }
 
