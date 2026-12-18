@@ -12,6 +12,7 @@
         }
     ],
     "require": {
-        "monolog/monolog": "^3.13"
+        "monolog/monolog": "^3.13",
+        "guzzlehttp/guzzle": "^8.8"
     }
 }
