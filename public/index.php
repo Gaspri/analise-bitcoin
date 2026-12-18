@@ -37,8 +37,10 @@ try {
 $moeda = $_GET['currency'] ?? 'BRL';
 
 
-?>
 
+
+
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -75,59 +77,48 @@ $moeda = $_GET['currency'] ?? 'BRL';
             </form>
         </div>
 
-        <div>
-            <table border="1">
-                <thead>
-                    <tr>
-                        <th>TimeStamp</th>
-                        <th>Open</th>
-                        <th>High</th>
-                        <th>Low</th>
-                        <th>Close</th>
-                        <th>Volume</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php
-                    foreach ($bitcoinDados as $bitcoin) { ?>
+        <?php if ($moeda === 'USD' || $valorDolar !== null): ?>
+
+            <div>
+                <table border="1">
+                    <thead>
                         <tr>
-                            <td> <?= date("d/m/Y", $bitcoin['timestamp']) ?> </td>
-
-                            <td> <?php $openBrl = $bitcoin['open'] * $valorDolar; ?>
-                                <?php
-                                $openSelecionado = $moeda === 'USD' ? $bitcoin['open'] : $openBrl;
-                                ?>
-                                <?= number_format($openSelecionado, 2, ",", ".") ?> </td>
-
-                            <td> <?php $highBrl = $bitcoin['high'] * $valorDolar; ?>
-                                <?php
-                                $highSelecionado = $moeda === 'USD' ? $bitcoin['high'] : $highBrl;
-                                ?>
-                                <?= number_format($highSelecionado, 2, ",", ".") ?> </td>
-
-                            <td> <?php $lowBrl = $bitcoin['low'] * $valorDolar; ?>
-                                <?php
-                                $lowSelecionado = $moeda === 'USD' ? $bitcoin['low'] : $lowBrl;
-                                ?>
-                                <?= number_format($lowSelecionado, 2, ",", ".") ?> </td>
-
-                            <td> <?php $closeBrl = $bitcoin['close'] * $valorDolar; ?>
-                                <?php
-                                $closeSelecionado = $moeda === 'USD' ? $bitcoin['close'] : $closeBrl;
-                                ?>
-                                <?= number_format($closeSelecionado, 2, ",", ".") ?> </td>
-
-
-                            <td> <?= number_format($bitcoin['volume'], 8, ",", ".") ?> </td>
-
+                            <th>TimeStamp</th>
+                            <th>Open</th>
+                            <th>High</th>
+                            <th>Low</th>
+                            <th>Close</th>
+                            <th>Volume</th>
                         </tr>
-                    <?php }
+                    </thead>
 
-                    ?>
-                </tbody>
-            </table>
+                    <tbody>
+                        <?php foreach ($bitcoinDados as $bitcoin): ?>
 
-        </div>
+                            <tr>
+                                <td><?= date("d/m/Y", $bitcoin['timestamp']) ?></td>
+
+                                <td><?= number_format($bitcoin['open'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
+
+                                <td><?= number_format($bitcoin['high'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
+
+                                <td><?= number_format($bitcoin['low'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
+
+                                <td><?= number_format($bitcoin['close'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
+
+                                <td><?= number_format($bitcoin['volume'], 8, ",", ".") ?></td>
+                            </tr>
+
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+        <?php else: ?>
+
+            <p>Cotação do dólar indisponível.</p>
+
+        <?php endif; ?>
 
     </main>
     <script src="app.js" defer></script>
