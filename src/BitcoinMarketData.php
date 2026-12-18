@@ -18,9 +18,14 @@ class BitcoinMarketData
         ]);
     }
 
-    public function request(): array
+    public function request(int $limit = 5): array
     {
-        $url = 'https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=5&exclude_current_candle=true';
+        $url = "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit={$limit}&exclude_current_candle=true";
+
+
+        if ($limit < 1 || $limit > 1000) {
+            throw new Exception("Limite deve estar entre 1 e 1000", 400);
+        }
 
         try {
             $response = $this->client->get($url);
@@ -36,13 +41,13 @@ class BitcoinMarketData
         }
 
         $body = $response->getBody()->getContents();
-        $dados = json_decode($body, true);
+        $bitcoin = json_decode($body, true);
 
 
-        if (!is_array($dados) || !isset($dados['data']['ohlc']) || !is_array($dados['data']['ohlc'])) {
+        if (!is_array($bitcoin) || !isset($bitcoin['data']['ohlc']) || !is_array($bitcoin['data']['ohlc'])) {
             throw new Exception("Resposta JSON inválida ou estrutura inesperada.", 502);
         }
 
-        return $dados['data']['ohlc'];
+        return $bitcoin['data']['ohlc'];
     }
 }
