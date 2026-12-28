@@ -11,51 +11,64 @@
 
 <body>
     <main>
-        <h1>Análise Bitcoin</h1>
-
-        <form method="get" id="form" class="filtros">
-            <div class="chave">
-                <span class="currency">BRL</span>
-                <input type="checkbox" name="currency" value="USD" id="currency-toggle" aria-label="Exibir em USD" <?= $moeda === 'USD' ? 'checked' : '' ?>>
-                <span class="currency">USD</span>
+        <form method="get" id="form">
+            <header class="topo">
+                <h1><span class="moeda-btc" aria-hidden="true">₿</span> Análise Bitcoin</h1>
+                <div class="chave">
+                    <span>BRL</span>
+                    <input type="checkbox" name="currency" value="USD" id="currency-toggle" aria-label="Exibir em USD" <?= $moeda === 'USD' ? 'checked' : '' ?>>
+                    <span>USD</span>
+                </div>
+            </header>
+            <div class="filtros">
+                <nav class="atalhos" aria-label="Períodos rápidos">
+                    <?php foreach ([7 => '7 dias', 30 => '30 dias', 90 => '90 dias', 365 => '1 ano'] as $n => $rotulo): ?>
+                        <a class="<?= $dias === $n && $dataFinal == $ontem ? 'ativo' : '' ?>" href="?<?= http_build_query(['currency' => $moeda, 'inicio' => $ontem->modify('-' . ($n - 1) . ' days')->format('Y-m-d'), 'fim' => $ontem->format('Y-m-d')]) ?>"><?= $rotulo ?></a>
+                    <?php endforeach; ?>
+                </nav>
+                <label>De <input type="date" name="inicio" value="<?= $dataInicial->format('Y-m-d') ?>"></label>
+                <label>Até <input type="date" name="fim" value="<?= $dataFinal->format('Y-m-d') ?>" max="<?= $ontem->format('Y-m-d') ?>"></label>
+                <button type="submit">Aplicar</button>
             </div>
-            <label>De <input type="date" name="inicio" value="<?= $dataInicial->format('Y-m-d') ?>"></label>
-            <label>Até <input type="date" name="fim" value="<?= $dataFinal->format('Y-m-d') ?>" max="<?= $ontem->format('Y-m-d') ?>"></label>
-            <button type="submit">Aplicar</button>
         </form>
 
         <?php foreach ($erros as $erro): ?>
             <p class="aviso" role="alert"><?= htmlspecialchars($erro) ?></p>
         <?php endforeach; ?>
 
-        <section class="cartoes">
-            <div class="cartao">
-                <span>Preço atual</span>
-                <strong><?= $precoAtual === null ? 'Indisponível' : $dinheiro($precoAtual) ?></strong>
-                <?php if ($atual !== null): ?>
-                    <small>Bitstamp, <?= date('d/m/Y H:i', $atual['timestamp']) ?> (Brasília)</small>
+        <section class="destaque">
+            <div class="preco">
+                <div>
+                    <span>Preço atual</span>
+                    <strong><?= $precoAtual === null ? 'Indisponível' : $dinheiro($precoAtual) ?></strong>
+                    <?php if ($atual !== null): ?>
+                        <small>Bitstamp, <?= date('d/m/Y H:i', $atual['timestamp']) ?> (Brasília)</small>
+                    <?php endif; ?>
+                </div>
+                <?php if ($estatisticas !== null && $estatisticas['variacao'] !== null): ?>
+                    <div class="variacao <?= $estatisticas['variacao'] >= 0 ? 'alta' : 'baixa' ?>">
+                        <b><?= ($estatisticas['variacao'] >= 0 ? '▲ ' : '▼ ') . number_format(abs($estatisticas['variacao']), 2, ',', '.') ?>%</b>
+                        <small>no período</small>
+                    </div>
                 <?php endif; ?>
             </div>
-            <?php if ($estatisticas !== null): ?>
-                <div class="cartao">
-                    <span>Variação no período</span>
-                    <strong><?= $estatisticas['variacao'] === null ? 'Indisponível' : number_format($estatisticas['variacao'], 2, ',', '.') . '%' ?></strong>
-                    <small>Fechamento final sobre abertura inicial</small>
-                </div>
-                <div class="cartao"><span>Máxima</span><strong><?= $dinheiro($estatisticas['maxima']) ?></strong></div>
-                <div class="cartao"><span>Mínima</span><strong><?= $dinheiro($estatisticas['minima']) ?></strong></div>
-                <div class="cartao"><span>Fechamento médio</span><strong><?= $dinheiro($estatisticas['mediaFechamento']) ?></strong></div>
-                <div class="cartao"><span>Volume total</span><strong><?= number_format($estatisticas['volume'], 2, ',', '.') ?> BTC</strong></div>
+            <?php if ($grafico !== ''): ?>
+                <?= $grafico ?>
+                <p class="eixo">
+                    <span><?= gmdate('d/m/Y', (int) $linhas[0]['timestamp']) ?></span>
+                    <span>Fechamento diário em <?= $moeda ?></span>
+                    <span><?= gmdate('d/m/Y', (int) $linhas[count($linhas) - 1]['timestamp']) ?></span>
+                </p>
             <?php endif; ?>
         </section>
 
-        <?php if ($grafico !== ''): ?>
-            <h2>Fechamento diário (<?= $moeda ?>)</h2>
-            <?= $grafico ?>
-            <p class="eixo">
-                <span><?= gmdate('d/m/Y', (int) $linhas[0]['timestamp']) ?></span>
-                <span><?= gmdate('d/m/Y', (int) $linhas[count($linhas) - 1]['timestamp']) ?></span>
-            </p>
+        <?php if ($estatisticas !== null): ?>
+            <dl class="resumo">
+                <div><dt>Máxima</dt><dd><?= $dinheiro($estatisticas['maxima']) ?></dd></div>
+                <div><dt>Mínima</dt><dd><?= $dinheiro($estatisticas['minima']) ?></dd></div>
+                <div><dt>Fechamento médio</dt><dd><?= $dinheiro($estatisticas['mediaFechamento']) ?></dd></div>
+                <div><dt>Volume total</dt><dd><?= number_format($estatisticas['volume'], 2, ',', '.') ?> BTC</dd></div>
+            </dl>
         <?php endif; ?>
 
         <?php if ($linhas === []): ?>
@@ -82,7 +95,7 @@
                                 <td><?= $dinheiro($linha['open']) ?></td>
                                 <td><?= $dinheiro($linha['high']) ?></td>
                                 <td><?= $dinheiro($linha['low']) ?></td>
-                                <td><?= $dinheiro($linha['close']) ?></td>
+                                <td class="<?= $linha['close'] >= $linha['open'] ? 'alta' : 'baixa' ?>"><?= $dinheiro($linha['close']) ?></td>
                                 <td><?= number_format((float) $linha['volume'], 8, ',', '.') ?></td>
                                 <?php if ($moeda === 'BRL'): ?><td><?= number_format($linha['taxa'], 4, ',', '.') ?></td><?php endif; ?>
                             </tr>
