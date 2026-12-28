@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
+    <!-- CSS embutido: carrega mesmo que o servidor use outra pasta raiz. -->
+    <style><?php readfile(dirname(__DIR__) . '/public/style.css'); ?></style>
     <title>Análise Bitcoin</title>
 </head>
 
@@ -104,7 +105,7 @@
             <p>Página gerada em <?= date('d/m/Y H:i') ?> (Brasília).</p>
         </footer>
     </main>
-    <script src="app.js" defer></script>
+    <script><?php readfile(dirname(__DIR__) . '/public/app.js'); ?></script>
 </body>
 
 </html>
