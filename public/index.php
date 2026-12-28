@@ -14,8 +14,8 @@ $cotacaoDolar = null;
 $valorDolar = null;
 $dataHoraDolar = null;
 date_default_timezone_set("America/Sao_Paulo");
-$dataFinal = new DateTimeImmutable("2025-01-01");
-$dataInicial = new DateTimeImmutable("2024-12-20");
+$dataFinal = new DateTimeImmutable("2025-01-01", new DateTimeZone("UTC"));
+$dataInicial = new DateTimeImmutable("2024-12-20", new DateTimeZone("UTC"));
 
 $appLogger = new AppLogger();
 $criaLogger = $appLogger->criarLogger();
@@ -98,7 +98,7 @@ $moeda = $_GET['currency'] ?? 'BRL';
                         <?php foreach ($bitcoinDados as $bitcoin): ?>
 
                             <tr>
-                                <td><?= date("d/m/Y", $bitcoin['timestamp']) ?></td>
+                                <td><?= gmdate("d/m/Y", $bitcoin['timestamp']) ?></td>
 
                                 <td><?= number_format($bitcoin['open'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
 
