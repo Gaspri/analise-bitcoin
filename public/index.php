@@ -2,128 +2,122 @@
 
 use Elionai\AnaliseBitcoin\AppLogger;
 use Elionai\AnaliseBitcoin\BitcoinMarketData;
+use Elionai\AnaliseBitcoin\BitcoinTicker;
 use Elionai\AnaliseBitcoin\DolarExchangeRate;
+use Elionai\AnaliseBitcoin\Estatisticas;
+use Elionai\AnaliseBitcoin\Grafico;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+date_default_timezone_set('America/Sao_Paulo');
+$utc = new DateTimeZone('UTC');
+$logger = (new AppLogger())->criarLogger();
+$erros = [];
 
-$erroBitcoin = null;
-$erroDolar = null;
-$bitcoinDados = [];
-$cotacaoDolar = null;
-$valorDolar = null;
-$dataHoraDolar = null;
-date_default_timezone_set("America/Sao_Paulo");
-$dataFinal = new DateTimeImmutable("2025-01-01", new DateTimeZone("UTC"));
-$dataInicial = new DateTimeImmutable("2024-12-20", new DateTimeZone("UTC"));
+// Moeda: apenas BRL ou USD.
+$moeda = ($_GET['currency'] ?? 'BRL') === 'USD' ? 'USD' : 'BRL';
 
-$appLogger = new AppLogger();
-$criaLogger = $appLogger->criarLogger();
+// Período: por padrão, os últimos 30 dias já encerrados (dias em UTC).
+$ontem = new DateTimeImmutable('yesterday', $utc);
+$lerData = function (string $campo, DateTimeImmutable $padrao) use ($utc, &$erros): DateTimeImmutable {
+    $texto = $_GET[$campo] ?? '';
+    if ($texto === '') {
+        return $padrao;
+    }
+    $data = is_string($texto) ? DateTimeImmutable::createFromFormat('!Y-m-d', $texto, $utc) : false;
+    if ($data === false || $data->format('Y-m-d') !== $texto) {
+        $erros[] = 'Data inválida: foi usado o período padrão.';
+        return $padrao;
+    }
+    return $data;
+};
 
+$dataFinal = $lerData('fim', $ontem);
+$dataInicial = $lerData('inicio', $dataFinal->modify('-29 days'));
+
+if ($dataFinal > $ontem) {
+    $dataFinal = $ontem;
+    $erros[] = 'A data final foi ajustada para o último dia encerrado.';
+}
+if ($dataInicial > $dataFinal || $dataInicial->diff($dataFinal)->days >= 1000) {
+    $dataInicial = $dataFinal->modify('-29 days');
+    $erros[] = 'O período deve ter de 1 a 1000 dias: foram usados 30 dias.';
+}
+$dias = $dataInicial->diff($dataFinal)->days + 1;
+
+$velas = [];
 try {
-    $bitcoin = new BitcoinMarketData();
-    $bitcoinDados = $bitcoin->request(5, $dataFinal, $dataInicial);
+    $velas = (new BitcoinMarketData())->request($dias, $dataFinal, $dataInicial);
 } catch (Exception $e) {
-    $erroBitcoin = 'Não foi possível consultar o histórico na Bitstamp.';
-    $criaLogger->error($e->getMessage());
+    $erros[] = 'Não foi possível consultar o histórico na Bitstamp.';
+    $logger->error($e->getMessage());
 }
 
+$atual = null;
 try {
+    $atual = (new BitcoinTicker())->precoAtual();
+} catch (Exception $e) {
+    $erros[] = 'Não foi possível consultar o preço atual na Bitstamp.';
+    $logger->error($e->getMessage());
+}
+
+// PTAX só é necessária para exibir em BRL.
+$ptaxAtual = null;
+$dataPtaxAtual = null;
+$cotacoes = [];
+if ($moeda === 'BRL') {
     $dolar = new DolarExchangeRate();
-    $cotacaoDolar = $dolar->cotacaoVenda();
-    $valorDolar = $cotacaoDolar['cotacaoVenda'];
-    $dataHoraDolar = new DateTimeImmutable($cotacaoDolar['dataHoraCotacao']);
-} catch (Exception $e) {
-    $erroDolar = 'Não foi possível consultar a PTAX no Banco Central.';
-    $criaLogger->error($e->getMessage());
+    try {
+        $cotacao = $dolar->cotacaoVenda();
+        $ptaxAtual = (float) $cotacao['cotacaoVenda'];
+        $dataPtaxAtual = new DateTimeImmutable($cotacao['dataHoraCotacao']);
+    } catch (Exception $e) {
+        $erros[] = 'Não foi possível consultar a PTAX mais recente no Banco Central.';
+        $logger->error($e->getMessage());
+    }
+    try {
+        $cotacoes = $dolar->cotacoesPorPeriodo($dataInicial, $dataFinal);
+    } catch (Exception $e) {
+        $erros[] = 'Não foi possível consultar a PTAX do período; o histórico em BRL ficou indisponível.';
+        $logger->error($e->getMessage());
+    }
 }
 
-$moeda = $_GET['currency'] ?? 'BRL';
+// Converte cada vela pela PTAX da própria data (ou a última anterior).
+$linhas = [];
+$semCotacao = 0;
+foreach ($velas as $vela) {
+    $taxa = 1.0;
+    if ($moeda === 'BRL') {
+        $taxa = DolarExchangeRate::cotacaoNaData($cotacoes, gmdate('Y-m-d', (int) $vela['timestamp']));
+        if ($taxa === null) {
+            $semCotacao++;
+            continue;
+        }
+    }
+    foreach (['open', 'high', 'low', 'close'] as $campo) {
+        $vela[$campo] = (float) $vela[$campo] * $taxa;
+    }
+    $vela['taxa'] = $taxa;
+    $linhas[] = $vela;
+}
 
+if ($semCotacao > 0 && $cotacoes !== []) {
+    $erros[] = "$semCotacao dia(s) omitido(s) por falta de PTAX.";
+}
+if ($velas !== [] && count($velas) < $dias) {
+    $erros[] = 'A fonte retornou menos dias (' . count($velas) . ") que o período pedido ($dias).";
+}
 
+$precoAtual = null;
+if ($atual !== null) {
+    $taxa = $moeda === 'USD' ? 1.0 : $ptaxAtual;
+    $precoAtual = $taxa === null ? null : $atual['preco'] * $taxa;
+}
 
+$estatisticas = Estatisticas::calcular($linhas);
+$grafico = Grafico::linha(array_column($linhas, 'close'));
+$simbolo = $moeda === 'USD' ? 'US$' : 'R$';
+$dinheiro = fn(float $v): string => $simbolo . ' ' . number_format($v, 2, ',', '.');
 
-
-?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-    <title>Análise Bitcoin</title>
-</head>
-
-<body>
-    <main>
-
-        <h1>Análise Bitcoin</h1>
-        <p>
-
-            <?php if ($dataHoraDolar !== null): ?>
-                Dólar de referência (PTAX): R$ <?= number_format($valorDolar, 5, ',', '.') ?>
-                (<?= $dataHoraDolar->format('d/m/Y H:i') ?>)
-            <?php else: ?>
-                <?= htmlspecialchars($erroDolar ?? 'Erro ao carregar a cotação do dólar.') ?>
-            <?php endif; ?>
-        </p>
-
-        <?= htmlspecialchars($erroBitcoin ?? '', ENT_QUOTES, 'UTF-8') ?>
-
-        <div class="container">
-            <form action="" method="get" id="form">
-                <span class="currency">BRL</span>
-                <input type="checkbox" name="currency" value="USD" id="currency-toggle" <?= $moeda === 'USD' ? 'checked' : '' ?>>
-                <span class="currency">USD</span>
-            </form>
-        </div>
-
-        <?php if ($moeda === 'USD' || $valorDolar !== null): ?>
-
-            <div>
-                <table border="1">
-                    <thead>
-                        <tr>
-                            <th>TimeStamp</th>
-                            <th>Open</th>
-                            <th>High</th>
-                            <th>Low</th>
-                            <th>Close</th>
-                            <th>Volume</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <?php foreach ($bitcoinDados as $bitcoin): ?>
-
-                            <tr>
-                                <td><?= gmdate("d/m/Y", $bitcoin['timestamp']) ?></td>
-
-                                <td><?= number_format($bitcoin['open'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
-
-                                <td><?= number_format($bitcoin['high'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
-
-                                <td><?= number_format($bitcoin['low'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
-
-                                <td><?= number_format($bitcoin['close'] * ($moeda === 'USD' ? 1 : $valorDolar), 2, ",", ".") ?></td>
-
-                                <td><?= number_format($bitcoin['volume'], 8, ",", ".") ?></td>
-                            </tr>
-
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-
-        <?php else: ?>
-
-            <p>Cotação do dólar indisponível.</p>
-
-        <?php endif; ?>
-
-    </main>
-    <script src="app.js" defer></script>
-</body>
-
-</html>
+require dirname(__DIR__) . '/views/painel.php';
