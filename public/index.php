@@ -24,8 +24,8 @@ try {
     $bitcoin = new BitcoinMarketData();
     $bitcoinDados = $bitcoin->request(5, $dataFinal, $dataInicial);
 } catch (Exception $e) {
-    $erroBitcoin = $e->getMessage();
-    $criaLogger->error($erroBitcoin);
+    $erroBitcoin = 'Não foi possível consultar o histórico na Bitstamp.';
+    $criaLogger->error($e->getMessage());
 }
 
 try {
@@ -34,8 +34,8 @@ try {
     $valorDolar = $cotacaoDolar['cotacaoVenda'];
     $dataHoraDolar = new DateTimeImmutable($cotacaoDolar['dataHoraCotacao']);
 } catch (Exception $e) {
-    $erroDolar = $e->getMessage();
-    $criaLogger->error($erroDolar);
+    $erroDolar = 'Não foi possível consultar a PTAX no Banco Central.';
+    $criaLogger->error($e->getMessage());
 }
 
 $moeda = $_GET['currency'] ?? 'BRL';
