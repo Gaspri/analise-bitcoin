@@ -33,12 +33,12 @@ $lerData = function (string $campo, DateTimeImmutable $padrao) use ($utc, &$erro
 };
 
 $dataFinal = $lerData('fim', $ontem);
-$dataInicial = $lerData('inicio', $dataFinal->modify('-29 days'));
-
 if ($dataFinal > $ontem) {
     $dataFinal = $ontem;
     $erros[] = 'A data final foi ajustada para o último dia encerrado.';
 }
+$dataInicial = $lerData('inicio', $dataFinal->modify('-29 days'));
+
 if ($dataInicial > $dataFinal || $dataInicial->diff($dataFinal)->days >= 1000) {
     $dataInicial = $dataFinal->modify('-29 days');
     $erros[] = 'O período deve ter de 1 a 1000 dias: foram usados 30 dias.';
