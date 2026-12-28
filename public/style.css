@@ -55,3 +55,17 @@ h1 {
 .currency {
   font-size: 20px;
 }
+h2 { margin: 24px 0 8px; font-size: 22px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.chave { display: flex; align-items: center; gap: 10px; }
+.filtros input[type="date"], .filtros button { padding: 4px 8px; }
+.aviso { border-left: 4px solid #d97706; padding: 6px 10px; margin-bottom: 8px; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.cartao { border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.cartao strong { font-size: 22px; }
+.grafico { width: 100%; height: auto; color: #3b82f6; border: 1px solid #d1d5db; border-radius: 8px; }
+.eixo { display: flex; justify-content: space-between; font-size: 13px; }
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: right; white-space: nowrap; }
+footer p { margin-bottom: 6px; }
