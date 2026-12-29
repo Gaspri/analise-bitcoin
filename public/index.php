@@ -3,6 +3,7 @@
 use Elionai\AnaliseBitcoin\AppLogger;
 use Elionai\AnaliseBitcoin\BitcoinMarketData;
 use Elionai\AnaliseBitcoin\BitcoinTicker;
+use Elionai\AnaliseBitcoin\Cache;
 use Elionai\AnaliseBitcoin\DolarExchangeRate;
 use Elionai\AnaliseBitcoin\Estatisticas;
 use Elionai\AnaliseBitcoin\Grafico;
@@ -46,9 +47,16 @@ if ($dataInicial > $dataFinal || $dataInicial->diff($dataFinal)->days >= 1000) {
 }
 $dias = $dataInicial->diff($dataFinal)->days + 1;
 
+// Histórico guardado por 1 hora.
+$historico = fn(int $limite, DateTimeImmutable $fim, DateTimeImmutable $inicio): array => Cache::lembrar(
+    "historico:$limite:{$fim->format('Y-m-d')}:{$inicio->format('Y-m-d')}",
+    3600,
+    fn() => (new BitcoinMarketData())->request($limite, $fim, $inicio)
+);
+
 $velas = [];
 try {
-    $velas = (new BitcoinMarketData())->request($dias, $dataFinal, $dataInicial);
+    $velas = $historico($dias, $dataFinal, $dataInicial);
 } catch (Exception $e) {
     $erros[] = 'Não foi possível consultar o histórico na Bitstamp.';
     $logger->error($e->getMessage());
@@ -56,7 +64,7 @@ try {
 
 $atual = null;
 try {
-    $atual = (new BitcoinTicker())->precoAtual();
+    $atual = Cache::lembrar('ticker', 60, fn() => (new BitcoinTicker())->precoAtual());
 } catch (Exception $e) {
     $erros[] = 'Não foi possível consultar o preço atual na Bitstamp.';
     $logger->error($e->getMessage());
@@ -121,7 +129,7 @@ $estatisticas = Estatisticas::calcular($linhas);
 $medias = ['media50' => [], 'media200' => []];
 if ($linhas !== []) {
     try {
-        $anteriores = (new BitcoinMarketData())->request(min($dias + 199, 1000), $dataFinal, $dataInicial->modify('-199 days'));
+        $anteriores = $historico(min($dias + 199, 1000), $dataFinal, $dataInicial->modify('-199 days'));
         $fechamentos = array_map('floatval', array_column($anteriores, 'close'));
         $posicao = array_flip(array_map('intval', array_column($anteriores, 'timestamp')));
         foreach ($linhas as $linha) {
@@ -146,7 +154,7 @@ $dinheiro = fn(float $v): string => $simbolo . ' ' . number_format($v, 2, ',', '
 $tendencia = null;
 try {
     $inicioTendencia = $ontem->modify('-' . (Tendencia::DIAS_NECESSARIOS - 1) . ' days');
-    $base = (new BitcoinMarketData())->request(Tendencia::DIAS_NECESSARIOS, $ontem, $inicioTendencia);
+    $base = $historico(Tendencia::DIAS_NECESSARIOS, $ontem, $inicioTendencia);
     $tendencia = Tendencia::analisar(array_column($base, 'close'));
 } catch (Exception $e) {
     $logger->error($e->getMessage());

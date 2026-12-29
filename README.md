@@ -29,7 +29,7 @@ Não há chaves de API.
 ## Limitações
 - O início dos registros da Bitstamp não é o início da rede Bitcoin.
 - Período máximo de 1000 dias por consulta.
-- Sem cache: cada carregamento consulta as APIs.
+- Cache em `cache/`: histórico por 1 hora, preço atual por 1 minuto.
 
 ## Tendência
 Sobre os últimos 200 fechamentos diários em USD, cada critério vale +1, 0 ou -1:
