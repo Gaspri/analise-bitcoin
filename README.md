@@ -31,5 +31,11 @@ Não há chaves de API.
 - Período máximo de 1000 dias por consulta.
 - Sem cache: cada carregamento consulta as APIs.
 
+## Tendência
+Sobre os últimos 200 fechamentos diários em USD, cada critério vale +1, 0 ou -1:
+preço x média de 200 dias; média de 50 x média de 200 dias; variação em 90 dias (limite de 10%).
+Soma de +2 ou mais favorece alta; -2 ou menos favorece queda; o resto é indefinido.
+Halvings e a aprovação dos ETFs aparecem só como contexto, escritos à mão no código.
+
 ## Pendências
-- Critérios de análise ainda não definidos.
+- Testar os critérios contra o histórico.
