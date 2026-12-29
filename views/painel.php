@@ -78,6 +78,7 @@
             <p>Sem dados para exibir neste período.</p>
         <?php else: ?>
             <h2>Histórico diário</h2>
+            <p class="exportar"><a href="?<?= http_build_query(['currency' => $moeda, 'inicio' => $dataInicial->format('Y-m-d'), 'fim' => $dataFinal->format('Y-m-d'), 'exportar' => 'csv']) ?>">Baixar CSV</a></p>
             <div class="tabela">
                 <table>
                     <thead>

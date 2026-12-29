@@ -118,6 +118,20 @@ if ($velas !== [] && count($velas) < $dias) {
     $erros[] = 'A fonte retornou menos dias (' . count($velas) . ") que o período pedido ($dias).";
 }
 
+if (($_GET['exportar'] ?? '') === 'csv' && $linhas !== []) {
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="bitcoin-' . $moeda . '-' . $dataInicial->format('Ymd') . '-' . $dataFinal->format('Ymd') . '.csv"');
+    $saida = fopen('php://output', 'w');
+    fwrite($saida, "\xEF\xBB\xBF"); // para o Excel reconhecer os acentos
+    fputcsv($saida, ['Data (UTC)', "Abertura ($moeda)", "Máxima ($moeda)", "Mínima ($moeda)", "Fechamento ($moeda)", 'Volume (BTC)', 'PTAX usada'], ';', '"', '');
+    foreach ($linhas as $l) {
+        $n = fn($v, int $casas) => number_format((float) $v, $casas, ',', '');
+        fputcsv($saida, [gmdate('d/m/Y', (int) $l['timestamp']), $n($l['open'], 2), $n($l['high'], 2), $n($l['low'], 2),
+            $n($l['close'], 2), $n($l['volume'], 8), $moeda === 'BRL' ? $n($l['taxa'], 4) : ''], ';', '"', '');
+    }
+    exit;
+}
+
 $precoAtual = null;
 if ($atual !== null) {
     $taxa = $moeda === 'USD' ? 1.0 : $ptaxAtual;

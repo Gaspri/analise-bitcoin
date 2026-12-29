@@ -70,3 +70,5 @@ footer p { margin-bottom: 6px; max-width: 80ch; }
 .legenda .preco-l { color: var(--laranja); }
 .legenda .media50 { color: #3b82f6; }
 .legenda .media200 { color: #a855f7; }
+.exportar { margin-bottom: 10px; }
+.exportar a { color: inherit; }
