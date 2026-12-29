@@ -56,10 +56,9 @@
                 <?= $grafico ?>
                 <p class="legenda"><span class="preco-l">Fechamento</span> <span class="media50">Média de 50 dias</span> <span class="media200">Média de 200 dias</span></p>
                 <p class="eixo">
-                    <span><?= gmdate('d/m/Y', (int) $linhas[0]['timestamp']) ?></span>
-                    <span>Fechamento diário em <?= $moeda ?></span>
-                    <span><?= gmdate('d/m/Y', (int) $linhas[count($linhas) - 1]['timestamp']) ?></span>
+                    <?php foreach ($marcas as $marca): ?><span><?= $marca ?></span><?php endforeach; ?>
                 </p>
+                <p class="eixo-nota">Fechamento diário em <?= $moeda ?>, de <?= $dataInicial->format('d/m/Y') ?> a <?= $dataFinal->format('d/m/Y') ?>. Passe o mouse no gráfico para ver cada dia.</p>
             <?php endif; ?>
         </section>
 

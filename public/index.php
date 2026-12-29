@@ -160,7 +160,17 @@ if ($linhas !== []) {
         $logger->error($e->getMessage());
     }
 }
-$grafico = Grafico::linha(array_column($linhas, 'close'), $medias);
+$dicas = array_map(fn($l) => gmdate('d/m/Y', (int) $l['timestamp']) . ': '
+    . ($moeda === 'USD' ? 'US$ ' : 'R$ ') . number_format($l['close'], 2, ',', '.'), $linhas);
+$grafico = Grafico::linha(array_column($linhas, 'close'), $medias, $dicas);
+
+// Até 6 datas igualmente espaçadas para o eixo.
+$marcas = [];
+$quantas = min(6, count($linhas));
+for ($i = 0; $quantas > 1 && $i < $quantas; $i++) {
+    $posicao = (int) round($i * (count($linhas) - 1) / ($quantas - 1));
+    $marcas[] = gmdate($dias > 365 ? 'm/Y' : 'd/m', (int) $linhas[$posicao]['timestamp']);
+}
 $simbolo = $moeda === 'USD' ? 'US$' : 'R$';
 $dinheiro = fn(float $v): string => $simbolo . ' ' . number_format($v, 2, ',', '.');
 

@@ -72,3 +72,6 @@ footer p { margin-bottom: 6px; max-width: 80ch; }
 .legenda .media200 { color: #a855f7; }
 .exportar { margin-bottom: 10px; }
 .exportar a { color: inherit; }
+.grafico .dia { fill: transparent; }
+.grafico .dia:hover { fill: currentColor; opacity: .25; }
+.eixo-nota { font-size: 12px; color: var(--suave); margin-top: 4px; }
