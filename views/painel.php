@@ -62,6 +62,8 @@
             <?php endif; ?>
         </section>
 
+        <?php require __DIR__ . '/tendencia.php'; ?>
+
         <?php if ($estatisticas !== null): ?>
             <dl class="resumo">
                 <div><dt>Máxima</dt><dd><?= $dinheiro($estatisticas['maxima']) ?></dd></div>

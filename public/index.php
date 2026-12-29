@@ -6,6 +6,7 @@ use Elionai\AnaliseBitcoin\BitcoinTicker;
 use Elionai\AnaliseBitcoin\DolarExchangeRate;
 use Elionai\AnaliseBitcoin\Estatisticas;
 use Elionai\AnaliseBitcoin\Grafico;
+use Elionai\AnaliseBitcoin\Tendencia;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -119,5 +120,15 @@ $estatisticas = Estatisticas::calcular($linhas);
 $grafico = Grafico::linha(array_column($linhas, 'close'));
 $simbolo = $moeda === 'USD' ? 'US$' : 'R$';
 $dinheiro = fn(float $v): string => $simbolo . ' ' . number_format($v, 2, ',', '.');
+
+// A tendência usa os últimos 200 dias encerrados, independentemente do período escolhido.
+$tendencia = null;
+try {
+    $inicioTendencia = $ontem->modify('-' . (Tendencia::DIAS_NECESSARIOS - 1) . ' days');
+    $base = (new BitcoinMarketData())->request(Tendencia::DIAS_NECESSARIOS, $ontem, $inicioTendencia);
+    $tendencia = Tendencia::analisar(array_column($base, 'close'));
+} catch (Exception $e) {
+    $logger->error($e->getMessage());
+}
 
 require dirname(__DIR__) . '/views/painel.php';

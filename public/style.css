@@ -60,3 +60,6 @@ th { position: sticky; top: 0; background: var(--cartao); font-weight: 500; }
 th:first-child, td:first-child { text-align: left; }
 footer { font-size: 13px; }
 footer p { margin-bottom: 6px; max-width: 80ch; }
+.tendencia ul { padding-left: 20px; margin: 8px 0; }
+.tendencia h3 { font-size: 15px; margin-top: 16px; }
+.veredito { font-size: 22px; font-weight: 700; }
