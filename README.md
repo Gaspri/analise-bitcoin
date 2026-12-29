@@ -34,8 +34,9 @@ Não há chaves de API.
 ## Tendência
 Sobre os últimos 200 fechamentos diários em USD, cada critério vale +1, 0 ou -1:
 preço x média de 200 dias; média de 50 x média de 200 dias; variação em 90 dias (limite de 10%).
-Soma de +2 ou mais favorece alta; -2 ou menos favorece queda; o resto é indefinido.
+Soma de +2 ou mais aponta para cima; -2 ou menos para baixo; o resto é indefinido.
 Halvings e a aprovação dos ETFs aparecem só como contexto, escritos à mão no código.
 
 ## Pendências
-- Testar os critérios contra o histórico.
+- Rever os critérios: no teste desde 2020 (`scripts/testar_tendencia.php`, dados Coin Metrics até 23/05/2026)
+  eles não superaram o acaso de forma consistente. Os dias testados se sobrepõem, o que reduz os casos independentes.

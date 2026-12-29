@@ -1,13 +1,16 @@
 <section class="tendencia">
-    <h2>Tendência segundo os critérios</h2>
+    <h2>Indicadores de tendência</h2>
     <?php if ($tendencia === null): ?>
         <p class="aviso">Sem veredito: não foi possível obter os 200 dias de dados necessários.</p>
     <?php else: ?>
-        <p class="veredito <?= ['alta' => 'alta', 'queda' => 'baixa', 'indefinida' => ''][$tendencia['direcao']] ?>">
+        <p class="aviso"><strong>Atenção: isto não prevê o preço.</strong> No teste com dados de 2020 a 23/05/2026 (Coin Metrics),
+            o preço subiu em 30 dias em 52% das vezes após sinal para cima, 61% após sinal para baixo e 55% em um dia qualquer.
+            Em 90 dias: 57%, 47% e 58%.</p>
+        <p class="veredito">
             <?= [
-                'alta' => 'Neste momento, os sinais favorecem alta',
-                'queda' => 'Neste momento, os sinais favorecem queda',
-                'indefinida' => 'Neste momento, sem direção definida',
+                'alta' => 'Neste momento, os indicadores apontam para cima',
+                'queda' => 'Neste momento, os indicadores apontam para baixo',
+                'indefinida' => 'Neste momento, os indicadores não mostram direção definida',
             ][$tendencia['direcao']] ?>
             (soma <?= sprintf('%+d', $tendencia['soma']) ?>, de −3 a +3)
         </p>
@@ -27,5 +30,5 @@
         <li>10/01/2024: a SEC, dos EUA, aprovou ETFs de Bitcoin à vista.</li>
     </ul>
     <p><small>É uma tese baseada no passado, não uma previsão nem recomendação de compra ou venda. Os critérios são parecidos entre si,
-        reagem com atraso e não foram testados contra o histórico. Notícias, juros e regulação não entram na soma.</small></p>
+        reagem com atraso e não se mostraram confiáveis no teste com o histórico. Notícias, juros e regulação não entram na soma.</small></p>
 </section>
