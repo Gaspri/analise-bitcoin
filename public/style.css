@@ -63,3 +63,10 @@ footer p { margin-bottom: 6px; max-width: 80ch; }
 .tendencia ul { padding-left: 20px; margin: 8px 0; }
 .tendencia h3 { font-size: 15px; margin-top: 16px; }
 .veredito { font-size: 22px; font-weight: 700; }
+.grafico .media50 { color: #3b82f6; }
+.grafico .media200 { color: #a855f7; }
+.legenda { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin-top: 8px; }
+.legenda span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+.legenda .preco-l { color: var(--laranja); }
+.legenda .media50 { color: #3b82f6; }
+.legenda .media200 { color: #a855f7; }

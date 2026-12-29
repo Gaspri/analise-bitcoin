@@ -54,6 +54,7 @@
             </div>
             <?php if ($grafico !== ''): ?>
                 <?= $grafico ?>
+                <p class="legenda"><span class="preco-l">Fechamento</span> <span class="media50">Média de 50 dias</span> <span class="media200">Média de 200 dias</span></p>
                 <p class="eixo">
                     <span><?= gmdate('d/m/Y', (int) $linhas[0]['timestamp']) ?></span>
                     <span>Fechamento diário em <?= $moeda ?></span>

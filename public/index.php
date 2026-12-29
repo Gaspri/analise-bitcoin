@@ -117,7 +117,28 @@ if ($atual !== null) {
 }
 
 $estatisticas = Estatisticas::calcular($linhas);
-$grafico = Grafico::linha(array_column($linhas, 'close'));
+// Médias móveis: calculadas em USD, com 199 dias anteriores ao período, e convertidas pela PTAX do dia.
+$medias = ['media50' => [], 'media200' => []];
+if ($linhas !== []) {
+    try {
+        $anteriores = (new BitcoinMarketData())->request(min($dias + 199, 1000), $dataFinal, $dataInicial->modify('-199 days'));
+        $fechamentos = array_map('floatval', array_column($anteriores, 'close'));
+        $posicao = array_flip(array_map('intval', array_column($anteriores, 'timestamp')));
+        foreach ($linhas as $linha) {
+            $i = $posicao[(int) $linha['timestamp']] ?? null;
+            foreach ([50, 200] as $n) {
+                $medias["media$n"][] = $i === null || $i < $n - 1
+                    ? null
+                    : array_sum(array_slice($fechamentos, $i - $n + 1, $n)) / $n * $linha['taxa'];
+            }
+        }
+    } catch (Exception $e) {
+        $medias = ['media50' => [], 'media200' => []];
+        $erros[] = 'Não foi possível calcular as médias móveis.';
+        $logger->error($e->getMessage());
+    }
+}
+$grafico = Grafico::linha(array_column($linhas, 'close'), $medias);
 $simbolo = $moeda === 'USD' ? 'US$' : 'R$';
 $dinheiro = fn(float $v): string => $simbolo . ' ' . number_format($v, 2, ',', '.');
 
